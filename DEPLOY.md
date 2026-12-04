@@ -96,19 +96,7 @@
     | HTTPS | 关 |
     | Middlewares | 留空 |
 
-14. 应用 → Advanced → Cluster Settings → Swarm Settings → Health Check → Save Health Check：
-
-    | 字段 | 值 |
-    |---|---|
-    | Test Commands | Add Command 两次：`CMD-SHELL`，再填下面这一行 |
-    | Interval (nanoseconds) | `30000000000` |
-    | Timeout (nanoseconds) | `10000000000` |
-    | Start Period (nanoseconds) | `30000000000` |
-    | Retries | `3` |
-
-    ```
-    wget -q -O /dev/null http://127.0.0.1:39400/apps/tandem/api/_version || exit 1
-    ```
+14. 应用 → Advanced → Cluster Settings → Swarm Settings → Health Check：不填，镜像自带。填过的点 Clear → Save Health Check，下次 Deploy 生效。
 
 15. 镜像分发（多节点集群才需要）：照 Tandem 第 15 步。
 
@@ -118,25 +106,38 @@
 
 18. 域名入口：`agent.mspbots.ai/apps/tandem/` 转到 Dokploy 主节点的 80（运维配置，见 Tandem 的[基础设施层.md](https://github.com/opendesign-os/tandem/blob/main/docs/layers/基础设施层.md#部署环境的反向代理)）。
 
+19. 平台登记（平台运维执行）：登记进 Apps 目录并装到第一个租户，返回的 `install` 应是 `installed`。其余租户的管理员打开应用时，在跳转到的页面上点 Install。
+
+    ```bash
+    curl -s -X POST https://agent.mspbots.ai/apps/mb-platform-setting/api/app-registry \
+      -H "Authorization: Bearer <SERVICE_TOKEN>" -H "Content-Type: application/json" \
+      -d '{"slug":"tandem","gitUrl":"https://github.com/opendesign-os/tandex-nuxt.git","branch":"main","tenantId":"<租户 ID>","displayName":"Tandem"}'
+    ```
+
+    | 占位 | 值 |
+    |---|---|
+    | `<SERVICE_TOKEN>` | mb-platform-setting 的 `SERVICE_TOKENS` 里的一个 |
+    | `<租户 ID>` | 平台令牌里的 `tenantId` |
+
 ## 检查
 
-19. Dokploy 主节点：应返回版本 JSON。
+20. Dokploy 主节点：应返回版本 JSON。
 
     ```bash
     curl -s -H "Host: agent.mspbots.ai" http://127.0.0.1/apps/tandem/api/_version
     ```
 
-20. 本机：应返回版本 JSON。Windows PowerShell 写 `curl.exe`。
+21. 本机：应返回版本 JSON。Windows PowerShell 写 `curl.exe`。
 
     ```bash
     curl -s https://agent.mspbots.ai/apps/tandem/api/_version
     ```
 
-21. 浏览器：打开 `https://agent.mspbots.ai/apps/tandem/`，平台登录后应看到工作台。
+22. 浏览器：打开 `https://agent.mspbots.ai/apps/tandem/`，平台登录后应看到工作台。
 
 ## 插件
 
-22. claude.ai 组织插件的配置：
+23. claude.ai 组织插件的配置：
 
     | 配置 | 值 |
     |---|---|
@@ -145,15 +146,17 @@
 
 ## 更新
 
-23. 推送到 `main`：自动部署；没开自动部署时 应用 → General → Deploy。
+24. 推送到 `main`：自动部署；没开自动部署时 应用 → General → Deploy。
 
-24. 更换 `TANDEM_KEY`：Tandem 建新 key（Tandem 第 23 步）→ 第 10 步改 `TANDEM_KEY` → Save → Deploy → 在 Tandem 吊销旧 key。
+25. 更换 `TANDEM_KEY`：Tandem 建新 key（Tandem 第 23 步）→ 第 10 步改 `TANDEM_KEY` → Save → Deploy → 在 Tandem 吊销旧 key。
 
 ## 常见报错
 
 | 报错 | 处理 |
 |---|---|
-| 构建时装 `@mspbots/auth` 报 401 或 404 | 核对第 4、13 步 |
+| 打开后跳到 `mb-platform-setting/not-installed`，显示 `App not found` | 做第 19 步 |
+| 跳到 `mb-platform-setting/not-installed`，没有 `App not found` | 这个租户的管理员在该页点 Install |
+| 502 `Bad Gateway`，任务反复重启 | 主节点执行 `docker service inspect <App Name> --format '{{json .Spec.TaskTemplate.ContainerSpec.Healthcheck}}'`，不是 `null` 就做第 14 步再 Deploy；急用时执行 `docker service update --no-healthcheck <App Name>` |
 | `[database] DATABASE_URL is not set` | 做第 10 步 |
 | `[database] permission denied for database <库名>` | 做第 3 步，账号要是库的所有者 |
 | `[database] permission denied for schema public` | 做第 3 步，账号要是库的所有者 |

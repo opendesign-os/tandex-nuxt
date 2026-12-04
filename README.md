@@ -108,4 +108,4 @@ TANDEM_KEY=<本机 Tandem 的系统级 key>
 
 ## 部署
 
-见 [DEPLOY.md](DEPLOY.md)。镜像由根目录的 `Dockerfile` 构建，不需要私有源的凭据；默认监听 39400，启动时自动迁移；`GET /apps/tandem/api/_version` 返回版本和提交。
+见 [DEPLOY.md](DEPLOY.md)。镜像由根目录的 `Dockerfile` 构建，不需要私有源的凭据；默认监听 39400，启动时自动迁移；`GET /apps/tandem/api/_version` 返回版本和提交，镜像的健康检查也请求它。`package.json` 的 `name`（`tandem`）和 `id` 是平台目录里的 slug 和 appId，平台的网关按它们判断租户是否装了本应用，不要改。
