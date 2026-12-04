@@ -1,0 +1,4 @@
+export { default as Ago } from './Ago.vue'
+export { default as Badges } from './Badges.vue'
+export { default as Person } from './Person.vue'
+export * from './tones'

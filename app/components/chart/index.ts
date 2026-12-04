@@ -1,0 +1,13 @@
+import { defineAsyncComponent } from 'vue'
+
+export { default as Bars } from './Bars.vue'
+export const Breakdown = defineAsyncComponent(() => import('./Breakdown.vue'))
+export const Chart = defineAsyncComponent(() => import('./Chart.vue'))
+export { default as Delta } from './Delta.vue'
+export const Funnel = defineAsyncComponent(() => import('./Funnel.vue'))
+export const Heatmap = defineAsyncComponent(() => import('./Heatmap.vue'))
+export { default as Meter } from './Meter.vue'
+export const Metric = defineAsyncComponent(() => import('./Metric.vue'))
+export * from './series'
+export const Sparkline = defineAsyncComponent(() => import('./Sparkline.vue'))
+export const Strip = defineAsyncComponent(() => import('./Strip.vue'))

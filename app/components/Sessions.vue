@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import type { GetMyReportParams, ListOrgMemberSessionsParams } from '~/models/api'
+import { Folder } from '@lucide/vue'
+import { midnight } from '~/common'
+import { Panel } from '~/components'
+import { useCollection, useFormats, usePlaceholder } from '~/composables'
+import {
+  getListMySessionsQueryKey,
+  getListMySessionsUrl,
+  getListOrgMemberSessionsQueryKey,
+  getListOrgMemberSessionsUrl,
+  listMySessions,
+  listOrgMemberSessions,
+} from '~/queries/api'
+import { Button } from '~/components/ui/button'
+import { computed, toRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const props = withDefaults(defineProps<{ range: NonNullable<GetMyReportParams['range']>; member?: string; scope?: string }>(), { member: undefined, scope: undefined })
+
+const { t, d } = useI18n()
+const formats = useFormats()
+
+const list = props.member === undefined
+  ? useCollection({ fetch: listMySessions, key: getListMySessionsQueryKey, url: getListMySessionsUrl, params: () => ({ range: props.range }) })
+  : useCollection({
+      fetch: (params: ListOrgMemberSessionsParams | undefined, init?: RequestInit) => listOrgMemberSessions(props.member ?? '', params, init),
+      key: (params) => getListOrgMemberSessionsQueryKey(props.member ?? '', params),
+      url: (params) => getListOrgMemberSessionsUrl(props.member ?? '', params),
+      params: () => ({ scope: props.scope, range: props.range }),
+    })
+
+const days = computed(() => [...new Map(list.pages.flatMap((page) => page.days).map((day) => [day.date, day])).values()])
+const groups = computed(() => days.value.map((day) => ({ ...day, items: list.items.filter((item) => item.date === day.date) })).filter((day) => day.items.length))
+
+const placeholder = usePlaceholder({ isPending: toRef(list, 'pending'), error: toRef(list, 'error') }, () => t('report.quiet'))
+const turns = (value: number) => t('count.turns', { n: formats.integer(value) }, value)
+</script>
+
+<template>
+  <Panel :title="t('report.sessions')" :description="t('report.journal')" flush>
+    <template v-if="groups.length">
+      <section v-for="day in groups" :key="day.date" class="border-t first:border-t-0">
+        <h3 class="flex items-center justify-between gap-4 bg-muted/50 px-5 py-2 text-xs">
+          <span class="font-medium text-foreground/80">{{ d(midnight(day.date), 'day') }} {{ d(midnight(day.date), 'weekday') }}</span>
+          <span class="text-muted-foreground tabular-nums">{{ t('count.sessions', { n: formats.integer(day.sessions) }, day.sessions) }} · {{ turns(day.turns) }}</span>
+        </h3>
+        <ul class="divide-y border-t">
+          <li v-for="item in day.items" :key="item.session" class="flex items-center gap-3 px-5 py-3">
+            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+              <Folder class="size-4" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-medium">
+                {{ item.folder ?? t('report.unfiled') }}
+              </p>
+              <p class="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                {{ d(new Date(item.started_at), 'clock') }}
+              </p>
+            </div>
+            <div class="shrink-0 text-right">
+              <p class="font-medium tabular-nums">
+                {{ turns(item.turns) }}
+              </p>
+              <p class="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                {{ t('count.tokens', { n: formats.tokens(item.tokens) }, item.tokens) }} · {{ t('report.cost', { value: formats.currency(item.cost) }) }}
+              </p>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <div v-if="list.more" class="border-t px-5 py-3 text-center">
+        <Button variant="ghost" size="sm" :disabled="list.loading" @click="list.next()">
+          {{ list.loading ? t('ui.loading') : t('ui.next') }}
+        </Button>
+      </div>
+    </template>
+    <p v-else class="px-5 py-8 text-center text-muted-foreground">
+      {{ placeholder }}
+    </p>
+  </Panel>
+</template>
