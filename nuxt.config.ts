@@ -1,5 +1,5 @@
 import tailwindcss from '@tailwindcss/vite'
-import { DEV_TOKEN, DEV_TOKEN_PAYLOAD, devIdentityEnabled, devIdentityHint, devIdentityNearMiss } from '@mspbots/auth/dev-user'
+import { DEV_TOKEN, DEV_TOKEN_PAYLOAD, devIdentityEnabled, devIdentityHint, devIdentityNearMiss } from './shared/dev-user'
 
 const developer = DEV_TOKEN_PAYLOAD as { displayName: string; email: string; tenant: { name: string } }
 

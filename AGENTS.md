@@ -56,7 +56,7 @@ tandem/
 │   └── utils/              identity.ts 校验平台令牌；tandem.ts 注册组织和成员、签发和轮换 API key；
 │                           drizzle.ts 导出 useDrizzle()、表和 migrated()（加 advisory lock 迁移，签发 key 前再确认一次）；
 │                           secret.ts 加密 key
-├── shared/roles.ts         平台角色到 Tandem 角色的转换，前端和服务端共用
+├── shared/                 前端、服务端和 nuxt.config.ts 共用：roles.ts 是平台角色到 Tandem 角色的转换；dev-user.ts 是本机开发身份
 ├── contracts/tandem.json   Tandem 的接口契约（apps/api/docs/openapi.json 的副本）
 ├── docs/对接方案.md         设计
 ├── AGENTS.md、README.md、DEPLOY.md

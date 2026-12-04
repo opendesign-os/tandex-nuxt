@@ -6,15 +6,16 @@ import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTPayload } from 'jose'
 import { Refusal } from './tandem'
 
 const issuer = process.env.LOGTO_ISSUER
-const audience = process.env.LOGTO_AUDIENCE || (issuer ? `https://${new URL(issuer).host}/api` : undefined)
-const keys = issuer ? createRemoteJWKSet(new URL(`${issuer}/jwks`)) : undefined
+const jwks = process.env.LOGTO_JWKS_URI || (issuer ? `${issuer}/jwks` : undefined)
+const audience = process.env.LOGTO_AUDIENCE || process.env.LOGTO_API_RESOURCE || (issuer ? `https://${new URL(issuer).host}/api` : undefined)
+const keys = jwks ? createRemoteJWKSet(new URL(jwks)) : undefined
 const kinds: Kind[] = ['tenant', 'role', 'user']
 
 async function verify(event: H3Event, token: string): Promise<JWTPayload | null> {
   const { devToken } = useRuntimeConfig(event).public
   if (devToken && token === devToken) return process.env.ENV === 'dev' ? decodeJwt(token) : null
   if (!keys) return null
-  return jwtVerify(token, keys, { issuer, audience })
+  return jwtVerify(token, keys, { issuer, ...(audience ? { audience } : {}) })
     .then(({ payload }) => payload)
     .catch(() => null)
 }

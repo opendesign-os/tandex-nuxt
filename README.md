@@ -8,14 +8,13 @@ MSPbots 平台上的 Tandem 入口：和平台其他应用一样部署在平台�
 |---|---|
 | 平台 | 共用的 Logto SPA 应用和回调页 `/auth/callback`、`/auth/config`；setting 的 Login As 接口；外壳 |
 | Tandem | 唯一的数据来源：网站接口 `/api/*`，以及注册和令牌接口（见对接方案） |
-| npm.mspbots.ai | 私有源：开发依赖 `@mspbots/auth`，只用它的本机开发身份 |
 
 技术栈和版本跟现有 Tandem 网页一致（2026-12-04 查阅的最新版）：
 
 | 用途 | 包和版本 |
 |---|---|
 | 框架 | Nuxt 4.7.1（Nitro 2.14、Vite 8.4、Vue 3.5.46），关闭 SSR，作为单页应用加 Nitro 服务端 |
-| 登录和账号菜单 | 逐个文件移植平台模板（@mspbots/react 428.0.12、@mspbots/layout release 分支 428.0.11）的登录、账号菜单和 Login As，对照见下；服务端用 jose 6.2.19 校验平台令牌；本机开发身份取自 @mspbots/auth 428.0.12 |
+| 登录和账号菜单 | 逐个文件移植平台模板（@mspbots/react 428.0.12、@mspbots/layout release 分支 428.0.11）的登录、账号菜单和 Login As，对照见下；服务端用 jose 6.2.19 校验平台令牌；校验的规则和本机开发身份照 @mspbots/auth 428.0.12 移植，不依赖平台的私有包 |
 | 国际化 | @nuxtjs/i18n 10.8.0、vue-i18n 11.4.25 |
 | 组件和样式 | shadcn-vue（reka-ui 2.12.0）、Tailwind CSS 4.3.5、tw-animate-css 1.4.0、tailwind-scrollbar 4.0.2、@lucide/vue 1.84.0、cn 0.5.2、class-variance-authority 0.7.1、vue-sonner 2.0.9 |
 | 表格和表单 | @tanstack/vue-table 9.3.1、@tanstack/vue-virtual 3.13.54、@tanstack/vue-form 1.33.6 |
@@ -29,8 +28,9 @@ MSPbots 平台上的 Tandem 入口：和平台其他应用一样部署在平台�
 | 变量 | 何时 | 说明 |
 |---|---|---|
 | `ENV` | 本机 | 写成 `dev`（小写）时使用平台的本机开发身份，前后端都认；部署环境绝不能设 |
-| `LOGTO_ISSUER` | 部署时由平台注入 | Logto 的 issuer，如 `https://<平台域名>/oidc`；服务端从 `<issuer>/jwks` 取公钥 |
-| `LOGTO_AUDIENCE` | 部署时由平台注入，可省略 | 平台 API 资源的标识，省略时取 `https://<issuer 的域名>/api` |
+| `LOGTO_ISSUER` | 部署时设，引用 Dokploy 项目共享变量 | Logto 的 issuer，如 `https://<平台域名>/oidc`；服务端按它校验平台令牌的 `iss` |
+| `LOGTO_JWKS_URI` | 部署时设，引用 Dokploy 项目共享变量 | Logto 的公钥地址；不设时取 `<LOGTO_ISSUER>/jwks` |
+| `LOGTO_AUDIENCE`、`LOGTO_API_RESOURCE` | 一般不设 | 平台令牌的 `aud`：依次取 `LOGTO_AUDIENCE`、`LOGTO_API_RESOURCE`，都没有时是 `https://<LOGTO_ISSUER 的 host>/api`，和 @mspbots/auth 的规则一致 |
 | `TANDEM_URL` | 部署密钥；本机联调时设 | Tandem 的地址，生产是 `https://tandem.mspbots.ai`；本机见[运行](#运行) |
 | `TANDEM_KEY` | 部署密钥；本机联调时设 | Tandem 的系统级 key，只在服务端；也用来派生加密 key 的密钥 |
 | `DATABASE_URL` | 部署时由平台提供；本机必设 | 本应用的 Postgres，存签发的 key；本机是 `postgres://postgres@127.0.0.1:54329/tandem` |
@@ -41,7 +41,7 @@ MSPbots 平台上的 Tandem 入口：和平台其他应用一样部署在平台�
 
 ## 运行
 
-需要 Node.js 22.21 或更高版本、pnpm 12、Docker，以及 npm.mspbots.ai 的账号（`npm login --registry=https://npm.mspbots.ai/`；`.npmrc` 只把 `@mspbots` 这个 scope 指向它）。
+需要 Node.js 22.21 或更高版本、pnpm 12 和 Docker；依赖都来自公开的 npm 源。
 
 ```bash
 Copy-Item .env.example .env   # PowerShell；bash 用 cp .env.example .env，再按下面补全
@@ -93,15 +93,19 @@ TANDEM_KEY=<本机 Tandem 的系统级 key>
 | `app/components/account/SelectionTable.vue` | @mspbots/layout 428.0.11 `src/components/SelectionTable.tsx`（分页用 shadcn-vue 的 Pagination） |
 | `app/components/account/SupportNotice.vue` | @mspbots/layout 428.0.11 `src/components/SupportNotice.tsx` |
 | `app/components/account/ThemeSegmented.vue` | @mspbots/layout 428.0.11 `src/components/ThemeToggle.tsx` 的 `ThemeSegmented` |
+| `shared/dev-user.ts` | @mspbots/auth 428.0.12 `src/dev-user.ts`：`DEV_TOKEN`、`DEV_TOKEN_PAYLOAD`、`devIdentityEnabled`、`devIdentityNearMiss`、`devIdentityHint`，名字和取值一致 |
+| `server/utils/identity.ts` | @mspbots/auth 428.0.12 `src/auth.ts` 的 Logto 校验：`LOGTO_JWKS_URI`、`LOGTO_ISSUER`、`LOGTO_AUDIENCE`、`LOGTO_API_RESOURCE` 的取法，claim 的读法同 `toUser`，邮箱另转小写 |
 
 和模板不同的地方：
 
 - 账号菜单的位置保留在右上角头像，不在侧栏底部；嵌在平台外壳里时和模板一样不显示，交给外壳。
 - 只移植 Logto 模式：没有模板的旧平台登录（`auth.target` 跳转、EdDSA 验签）和 `VITE_APP_TOKEN` 开发覆盖；登录状态在插件里判断，模板在 `AccessProvider` 里判断。
+- 登录跳转只用平台的默认值：应用 ID、issuer 和 API 资源都从同源的 `/auth/config` 取，回调是同源的 `/auth/callback`；模板允许在注入的 `__MB_CONFIG__.auth.logto` 里改这些，本应用用不到，所以不需要 `LOGTO_APP_ID`。
+- @mspbots/auth 只移植两样，不依赖这个包：本机开发身份，和 Logto 令牌的校验规则；不移植模板的旧平台 EdDSA 验签、`AUTH_PROVIDER` 开关、API key 网关和 `LOGTO_REQUIRE_ACTOR_TYPE`。服务端在 `ENV=dev` 而且前端配置了开发令牌时才认开发令牌，比模板多一道条件。
 - 只读当前的 `supportOriginToken`，不读旧版外壳留下的 `loginAsOriginToken`；退出时照模板把它和其他平台键一起清掉。
 - 请求只从 `token` 取令牌（模板另外兼容 `authToken`、`accessToken`）；`useLogout` 去掉了本应用用不到的 `backendLogoutUrl`、`postLogoutUri` 参数。
 - 模板没有 Tandem 这层：按人进入用目标成员的 key；按角色进入、以 MSPbots 身份进入用组织级 key，不显示工作台，所选角色映射为空时只显示一句说明；支持会话里的个人凭证类操作由服务端拒绝（403 `impersonation`），页面不另做判断。
 
 ## 部署
 
-见 [DEPLOY.md](DEPLOY.md)。镜像由根目录的 `Dockerfile` 构建，默认监听 39400，启动时自动迁移；`GET /apps/tandem/api/_version` 返回版本和提交。
+见 [DEPLOY.md](DEPLOY.md)。镜像由根目录的 `Dockerfile` 构建，不需要私有源的凭据；默认监听 39400，启动时自动迁移；`GET /apps/tandem/api/_version` 返回版本和提交。
