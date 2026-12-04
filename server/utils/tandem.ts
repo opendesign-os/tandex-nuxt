@@ -105,12 +105,13 @@ function readable(row: typeof tables.keys.$inferSelect): Credential | undefined 
   }
 }
 
-async function resolve(holder: Holder) {
+async function resolve(holder: Holder, stale?: string) {
   await migrated()
   const { keys } = tables
   const subject = 'person' in holder ? eq(keys.userId, holder.person.id) : eq(keys.roles, roles(holder)!)
   const result = await useDrizzle().transaction(async (transaction) => {
     await transaction.execute(sql`select pg_advisory_xact_lock(hashtext(${slot(holder)}))`)
+    if (stale) await transaction.update(keys).set({ revokedAt: new Date() }).where(and(eq(keys.id, stale), isNull(keys.revokedAt)))
     const [row] = await transaction
       .select()
       .from(keys)
@@ -136,10 +137,10 @@ async function resolve(holder: Holder) {
   return result.current
 }
 
-const credentials = new LRUCache<string, Credential, { holder: Holder }>({
+const credentials = new LRUCache<string, Credential, { holder: Holder; stale?: string }>({
   max: 100_000,
-  fetchMethod: async (_key, _stale, { context: { holder }, options }) => {
-    const current = await resolve(holder).catch((error: unknown) => {
+  fetchMethod: async (_key, _value, { context: { holder, stale }, options }) => {
+    const current = await resolve(holder, stale).catch((error: unknown) => {
       throw error instanceof Refusal ? error : new Refusal(503, 'unavailable')
     })
     options.ttl = Math.max(current.expires - day - Date.now(), 1)
@@ -147,10 +148,10 @@ const credentials = new LRUCache<string, Credential, { holder: Holder }>({
   },
 })
 
-export async function credential(holder: Holder, fresh: boolean) {
+export async function credential(holder: Holder, rejected?: string) {
   const key = slot(holder)
-  const stale = fresh ? credentials.get(key) : undefined
-  if (fresh) credentials.delete(key)
-  if (stale) await useDrizzle().update(tables.keys).set({ revokedAt: new Date() }).where(and(eq(tables.keys.id, stale.id), isNull(tables.keys.revokedAt)))
-  return (await credentials.fetch(key, { context: { holder } }))!.key
+  const cached = credentials.get(key)
+  const stale = rejected !== undefined && cached?.key === rejected ? cached.id : undefined
+  if (stale) credentials.delete(key)
+  return (await credentials.fetch(key, { context: { holder, stale } }))!.key
 }

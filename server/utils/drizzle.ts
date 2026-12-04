@@ -24,13 +24,14 @@ export function migrated() {
   migration ??= (async () => {
     const client = postgres(address(), { max: 1, onnotice: () => undefined })
     const locked = drizzle(client)
-    await locked.execute(sql`select pg_advisory_lock(hashtext('tandem migrations'))`)
     try {
+      await locked.execute(sql`select pg_advisory_lock(hashtext('tandem migrations'))`)
       await migrate(locked, { migrationsFolder: resolve('server/database/migrations') })
     } finally {
-      await locked.execute(sql`select pg_advisory_unlock(hashtext('tandem migrations'))`)
       await client.end()
     }
-  })()
+  })().finally(() => {
+    migration = undefined
+  })
   return migration
 }

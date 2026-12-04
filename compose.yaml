@@ -1,6 +1,9 @@
+name: mspbots-tandem
+
 services:
   postgres:
     image: postgres:17
+    restart: unless-stopped
     environment:
       POSTGRES_DB: tandem
       POSTGRES_HOST_AUTH_METHOD: trust

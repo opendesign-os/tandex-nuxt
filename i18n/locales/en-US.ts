@@ -608,6 +608,16 @@ export default {
   },
   failure: { title: 'The page didn’t load' },
   missing: { title: 'Page not found', detail: 'The link may be wrong, or the page has moved.', back: 'Back to home' },
+  authorize: {
+    title: 'Connect the plugin',
+    description: 'The Tandem plugin in Claude Code asks to report usage as you. Signing in connects it; there is nothing to approve.',
+    client: 'Client',
+    account: 'Connects as',
+    binding: 'Connecting…',
+    invalid: 'The plugin sent an invalid sign-in request. Run /tandem-login in Claude Code again.',
+    loopback: 'The plugin’s callback address is not a loopback address on this computer, so the request was refused. Run /tandem-login in Claude Code again.',
+    impersonation: 'During a support session you can’t connect the plugin for the member; the member has to sign in.',
+  },
   device: {
     title: 'Confirm plugin sign-in',
     description: 'The Tandem plugin in Claude Code asks to report usage as you. Check that the user code matches the one the plugin shows.',

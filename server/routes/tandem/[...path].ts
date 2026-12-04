@@ -7,7 +7,7 @@ import { base, credential, Refusal, type Holder } from '../../utils/tandem'
 
 const forwarded = ['accept', 'accept-language', 'content-type', 'content-encoding', 'if-none-match']
 const returned = ['content-type', 'content-disposition', 'cache-control', 'etag', 'retry-after', 'x-request-id']
-const personal = /^((GET|POST) api\/me\/device|POST api\/me\/(keys|deletion-request|tokens\/[^/]+\/revoke)|DELETE api\/me\/(keys|sent-shares)\/[^/]+)$/
+const personal = /^((GET|POST) api\/me\/device|POST api\/me\/(keys|authorizations|deletion-request|tokens\/[^/]+\/revoke)|DELETE api\/me\/(keys|sent-shares)\/[^/]+)$/
 
 function fail(event: H3Event, status: number, code: string) {
   setResponseStatus(event, status)
@@ -44,8 +44,9 @@ export default defineEventHandler(async (event) => {
         throw new Refusal(503, 'unavailable')
       })
     }
-    let response = await send(await credential(who, false))
-    if (response.status === 401) response = await send(await credential(who, true))
+    const current = await credential(who)
+    let response = await send(current)
+    if (response.status === 401) response = await send(await credential(who, current))
     for (const name of returned) {
       const value = response.headers.get(name)
       if (value) setResponseHeader(event, name, value)

@@ -1,6 +1,6 @@
 # Tandem（平台入口）
 
-MSPbots 平台上的 Tandem 入口：和平台其他应用一样部署在平台域名的 `/apps/tandem/` 下、嵌进平台外壳，沿用平台的 Logto 登录，按令牌里的租户和角色展示 Tandem 的工作台、管理层和管理后台。页面、外壳和交互照 Tandem 网页做，数据全部来自现有 Tandem；本应用没有业务数据库，签发的 key 只在服务端的内存里。管理的来源是平台的角色和租户、成员体系：浏览器只和本应用的服务端通信，服务端校验平台令牌，再用 Tandem 的系统级 API key 把租户、成员和角色转换成 Tandem 的组织、成员和授权，为成员（或组织加角色）签发 24 小时的 API key，带着它代理 Tandem 的网站接口；Tandem 仍按自己的授权校验每个请求。设计见 [docs/对接方案.md](docs/对接方案.md)。
+MSPbots 平台上的 Tandem 入口：和平台其他应用一样部署在平台域名的 `/apps/tandem/` 下、嵌进平台外壳，沿用平台的 Logto 登录，按令牌里的租户和角色展示 Tandem 的工作台、管理层和管理后台；也是插件绑定的登录地址（`/authorize`、`/device`）。页面、外壳和交互照 Tandem 网页做，数据全部来自 Tandem；本应用自己的数据库只存签发的 key。管理的来源是平台的角色和租户、成员体系：浏览器只和本应用的服务端通信，服务端校验平台令牌，再用 Tandem 的系统级 API key 把租户、成员和角色转换成 Tandem 的组织、成员和授权，为成员（或组织加角色）签发 30 天的 API key，加密存库，带着它代理 Tandem 的网站接口；Tandem 仍按自己的授权校验每个请求。设计见 [docs/对接方案.md](docs/对接方案.md)。
 
 ## 依赖
 
@@ -29,7 +29,8 @@ MSPbots 平台上的 Tandem 入口：和平台其他应用一样部署在平台�
 ```
 tandem/
 ├── app/
-│   ├── pages/              页面，和 Tandem 网页的路由一一对应：me（工作台）、org（管理层）、admin（管理后台）、device（插件登录的确认页）；
+│   ├── pages/              页面，和 Tandem 网页的路由一一对应：me（工作台）、org（管理层）、admin（管理后台，对话分列表和详情）、
+│   │                       authorize 和 device（插件绑定的两种形式）；
 │   │                       只给某个页面用的组件放在同级的 -components/（nuxt.config.ts 的 pages.pattern 排除，不生成路由）
 │   ├── layouts/            default.vue：外壳的布局
 │   ├── middleware/         view.global.ts：成员视角打开组织视角的页面时回到 /me
@@ -38,11 +39,11 @@ tandem/
 │   │                       ui/ 是 shadcn-vue 的组件
 │   ├── composables/        组合式函数：权限、集合、格式、名称、注册表、插件状态、search 参数，以及移植模板的
 │   │                       令牌变化、用户、租户、退出登录、Login As、外观，和按角色决定视角的 useView
-│   ├── common/             与框架无关的工具：权限判断、日期、单元路径、版本
+│   ├── common/             与框架无关的工具：权限判断、日期、单元路径、版本、文件下载
 │   ├── models/             search/ 是手写的 search 参数模型；api/ 由 Orval 生成
 │   ├── queries/            client、errors 是手写的 QueryClient 配置和错误工具；api/ 由 Orval 生成
 │   ├── utils/              移植模板的 logto、session、storage、identity、support、impersonate；tandem.ts 是生成的
-│   │                       请求统一经过的 fetch；view.ts 是视角规则；其余是集合、选项等辅助函数
+│   │                       请求统一经过的 fetch，另有导出 CSV 用的 file；view.ts 是视角规则；其余是集合、选项等辅助函数
 │   ├── plugins/            auth.client.ts 是模板的登录守卫；query.ts 是 TanStack Vue Query
 │   ├── assets/css/         Tailwind 入口和主题（Tandem 的 theme.css，另加深色）
 │   ├── app.vue、error.vue  根组件和错误页
@@ -52,14 +53,15 @@ tandem/
 │   ├── routes/tandem/      /tandem/** 代理到 Tandem 的 /api/**
 │   ├── api/_version.get.ts 部署版本
 │   ├── database/           schema.ts 是表定义；migrations/ 由 drizzle-kit 生成，提交
-│   ├── plugins/            migrations.ts：启动时加 advisory lock 执行迁移
+│   ├── plugins/            migrations.ts：启动时执行迁移
 │   └── utils/              identity.ts 校验平台令牌；tandem.ts 注册组织和成员、签发和轮换 API key；
-│                           drizzle.ts 导出 useDrizzle() 和表；secret.ts 加密 key
+│                           drizzle.ts 导出 useDrizzle()、表和 migrated()（加 advisory lock 迁移，签发 key 前再确认一次）；
+│                           secret.ts 加密 key
 ├── shared/roles.ts         平台角色到 Tandem 角色的转换，前端和服务端共用
 ├── contracts/tandem.json   Tandem 的接口契约（apps/api/docs/openapi.json 的副本）
 ├── docs/对接方案.md
 ├── Dockerfile              平台 App Publish 构建镜像用
-├── compose.yaml            本机的 Postgres 17
+├── compose.yaml            本机的 Postgres 17（Compose 项目名 mspbots-tandem）
 ├── drizzle.config.ts
 ├── components.json         shadcn-vue 命令行的配置
 ├── orval.config.ts
@@ -76,7 +78,7 @@ tandem/
 | `ENV` | 本机 | 写成 `dev`（小写）时使用平台的本机开发身份，前后端都认；部署环境绝不能设 |
 | `LOGTO_ISSUER` | 部署时由平台注入 | Logto 的 issuer，如 `https://<平台域名>/oidc`；服务端从 `<issuer>/jwks` 取公钥 |
 | `LOGTO_AUDIENCE` | 部署时由平台注入，可省略 | 平台 API 资源的标识，省略时取 `https://<issuer 的域名>/api` |
-| `TANDEM_URL` | 部署密钥；本机联调时设 | Tandem 的地址，本机是 `http://localhost:3300` |
+| `TANDEM_URL` | 部署密钥；本机联调时设 | Tandem 的地址，生产是 `https://tandem.mspbots.ai`；本机见[运行](#运行) |
 | `TANDEM_KEY` | 部署密钥；本机联调时设 | Tandem 的系统级 key，只在服务端；也用来派生加密 key 的密钥 |
 | `DATABASE_URL` | 部署时由平台提供；本机必设 | 本应用的 Postgres，存签发的 key；本机是 `postgres://postgres@127.0.0.1:54329/tandem` |
 | `BASE_URL` | 构建时 | 挂载路径，平台上是 `/apps/tandem/`；本机不设，为 `/` |
@@ -86,13 +88,11 @@ tandem/
 
 ## 运行
 
-需要 Node.js 22.21 或更高版本、pnpm 12，以及 npm.mspbots.ai 的账号（`npm login --registry=https://npm.mspbots.ai/`；`.npmrc` 只把 `@mspbots` 这个 scope 指向它）。
-
-第一步把 `.env.example` 复制成 `.env`（模板的 `mspack init` 复制成 `.env.local`，Nuxt 读的是 `.env`），里面是 `ENV=dev`；也可以不复制，启动时在环境变量里设 `ENV=dev`。
+需要 Node.js 22.21 或更高版本、pnpm 12、Docker，以及 npm.mspbots.ai 的账号（`npm login --registry=https://npm.mspbots.ai/`；`.npmrc` 只把 `@mspbots` 这个 scope 指向它）。
 
 ```bash
-Copy-Item .env.example .env   # PowerShell；bash 用 cp .env.example .env
-docker compose up -d          # 本机的 Postgres 17：只绑定 127.0.0.1:54329，trust 认证
+Copy-Item .env.example .env   # PowerShell；bash 用 cp .env.example .env，再按下面补全
+docker compose up -d          # 本机的 Postgres 17：Compose 项目名 mspbots-tandem，只绑定 127.0.0.1:54329，trust 认证，随 Docker 自动重启
 pnpm install                  # 安装后自动运行 nuxt prepare
 pnpm dev                      # http://localhost:39400，启动时自动迁移
 pnpm typecheck
@@ -101,17 +101,23 @@ pnpm generate                 # 从 contracts/tandem.json 生成 app/models/api�
 pnpm migration                # 改了 server/database/schema.ts 后生成迁移
 ```
 
-`.env` 里要加一行数据库地址（不含密码）：
+`.env` 要有下面四行（模板的 `mspack init` 复制成 `.env.local`，Nuxt 读的是 `.env`），也可以设在启动的环境变量里：
 
 ```env
+ENV=dev
 DATABASE_URL=postgres://postgres@127.0.0.1:54329/tandem
+TANDEM_URL=http://localhost:3300
+TANDEM_KEY=<本机 Tandem 的系统级 key>
 ```
 
-连本机 Tandem 时另加 `TANDEM_URL=http://localhost:3300` 和 `TANDEM_KEY`（系统级 key，值从本机的 key 文件取，不要提交）。
-
+- `.env.example` 里有后三行，`TANDEM_KEY` 是占位；`ENV=dev` 要自己加。
+- `TANDEM_URL` 填本机 Tandem 实际的地址：`.env.example` 里是 `http://localhost:3300`；按 Tandem 仓库 `DEPLOY.md` 的“本机一键启动”起的是 `http://localhost:39300`。
+- `TANDEM_KEY` 是本机 Tandem 的系统级 key，建法见 Tandem 仓库 `DEPLOY.md` 的“系统级 key”；只写进 `.env`，不提交。
 - 本机不跑真实的 Logto 登录：平台的回调页和令牌都在平台域名下。`ENV=dev` 时，没有有效令牌就装上平台固定的开发令牌（Developer，租户 MSPbots.ai，角色 superAdmin、dev、admin、user，看到组织视角和切换租户），服务端按原样认它。启动时终端会说明开发身份开着还是关着；`ENV` 写成 `DEV`、`Dev` 这类近似值时提示开关必须是小写的 `dev`。
 - 没有开发身份时和模板一样保持未登录：不跳 Logto，菜单是成员视角，账号菜单显示“用户”，请求得到 401，页面显示“还没有登录或登录已过期”。
-- 没有设 `TANDEM_URL` 时，`/tandem/**` 返回 503 `unavailable`，菜单照常显示，页面显示加载和出错的状态。Tandem 补上注册和由 key 签发 key（见对接方案的“Tandem 要补的”）后，设 `TANDEM_URL`、`TANDEM_KEY` 就能拿到数据；开发身份 `develop@mspbots.ai` 会注册进本机的 Tandem。
+- 没有设 `TANDEM_URL` 时，`/tandem/**` 返回 503 `unavailable`，菜单照常显示，页面显示出错的状态。设好 `TANDEM_URL`、`TANDEM_KEY` 后，开发身份 `develop@mspbots.ai` 会注册进本机的 Tandem。
+- 数据库停过或换成了空库，dev 服务不用重启：下一次签发 key 前会自动迁移。
+- 插件连本机：安装插件时配 `TANDEM_URL=<本机 Tandem 的地址>`、`TANDEM_LOGIN_URL=http://localhost:39400`，`/tandem-login` 就打开本应用的 `/authorize` 或 `/device`。
 
 ## 和模板的对照
 
@@ -145,4 +151,16 @@ DATABASE_URL=postgres://postgres@127.0.0.1:54329/tandem
 
 ## 部署
 
-由平台的 App Publish 用根目录的 `Dockerfile` 构建：npm.mspbots.ai 的凭据经构建密钥 `npm_auth` 传入，`APP_NAME`、`BASE_URL`（默认 `/apps/<APP_NAME>/`）、`APP_COMMIT`、`IMAGE_TAG` 由流水线给出。镜像只带 `.output/`，在 8080 端口运行 `node .output/server/index.mjs`；`GET /apps/tandem/api/_version` 返回版本和提交，供 App Publish 核对。平台外壳用 wujie 嵌入 `/apps/tandem/`，嵌入时不显示本应用的顶栏。
+由平台的 App Publish 用根目录的 `Dockerfile` 构建：npm.mspbots.ai 的凭据经构建密钥 `npm_auth` 传入，`APP_NAME`、`BASE_URL`（默认 `/apps/<APP_NAME>/`）、`APP_COMMIT`、`IMAGE_TAG` 由流水线给出。镜像带 `.output/` 和迁移文件，在 8080 端口运行 `node .output/server/index.mjs`，启动时自动迁移；`GET /apps/tandem/api/_version` 返回版本和提交，供 App Publish 核对。平台外壳用 wujie 嵌入 `/apps/tandem/`，嵌入时不显示本应用的顶栏。
+
+平台要提供：
+
+| 项 | 说明 |
+|---|---|
+| `LOGTO_ISSUER`、`LOGTO_AUDIENCE` | 和模板应用一样注入，用来校验平台令牌 |
+| `DATABASE_URL` | 本应用的 Postgres，存签发的 key；表由本应用自己迁移 |
+| `TANDEM_URL`、`TANDEM_KEY` | 部署密钥：Tandem 的地址 `https://tandem.mspbots.ai`，和 Tandem 系统管理员给本应用建的系统级 key（权限见对接方案的“三级 API key”） |
+| `NUXT_PUBLIC_ROLES` | 可选，覆盖角色映射 |
+| 插件下发 | claude.ai 组织下发插件时配 `TANDEM_LOGIN_URL=https://agent.mspbots.ai/apps/tandem`，插件绑定时打开本应用的 `/authorize` 或 `/device` |
+
+Tandem 这边的部署和给本应用建系统级 key 的步骤见 Tandem 仓库的 `DEPLOY.md`。

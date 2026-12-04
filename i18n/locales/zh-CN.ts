@@ -606,6 +606,16 @@ const messages = {
   },
   failure: { title: '页面没有加载出来' },
   missing: { title: '页面不存在', detail: '链接可能写错了，或者页面已经移走。', back: '回到首页' },
+  authorize: {
+    title: '绑定插件',
+    description: 'Claude Code 里的 Tandem 插件请求以你的身份上报用量，登录后自动完成绑定，不用再确认。',
+    client: '客户端',
+    account: '绑定到',
+    binding: '正在绑定…',
+    invalid: '插件发来的绑定请求无效，请在 Claude Code 里重新运行 /tandem-login。',
+    loopback: '插件的回调地址不是本机回环地址，已拒绝绑定。请在 Claude Code 里重新运行 /tandem-login。',
+    impersonation: '代查期间不能替成员绑定插件，请成员本人登录绑定。',
+  },
   device: {
     title: '确认插件登录',
     description: 'Claude Code 里的 Tandem 插件请求以你的身份上报用量。确认前请核对用户码和插件里显示的一致。',

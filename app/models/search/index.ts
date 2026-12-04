@@ -35,4 +35,12 @@ export const ConversationsSearch = z.object({
   days: ListConversationsParams.shape.days.catch(listConversationsParamsDaysDefault),
 })
 
+export const AuthorizeSearch = z.object({
+  client_id: text,
+  redirect_uri: text,
+  code_challenge: text,
+  code_challenge_method: text,
+  state: text,
+})
+
 export const DeviceSearch = z.object({ user_code: text })
