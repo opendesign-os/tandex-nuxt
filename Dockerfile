@@ -16,11 +16,11 @@ RUN BASE_URL="${BASE_URL:-/apps/${APP_NAME}/}" pnpm build
 
 FROM node:22-alpine
 WORKDIR /app
-ENV NODE_ENV=production PORT=8080
+ENV NODE_ENV=production PORT=39400
 ARG APP_COMMIT
 ARG IMAGE_TAG
 ENV GIT_SHA=${APP_COMMIT} BUILD_VERSION=${IMAGE_TAG}
 COPY --from=builder /app/.output ./.output
 COPY --from=builder /app/server/database/migrations ./server/database/migrations
-EXPOSE 8080
+EXPOSE 39400
 CMD ["node", ".output/server/index.mjs"]
