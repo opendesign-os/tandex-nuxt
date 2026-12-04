@@ -20,4 +20,5 @@ ENV GIT_SHA=${APP_COMMIT} BUILD_VERSION=${IMAGE_TAG}
 COPY --from=builder /app/.output ./.output
 COPY --from=builder /app/server/database/migrations ./server/database/migrations
 EXPOSE 39400
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/apps/tandem/api/_version" || exit 1
 CMD ["node", ".output/server/index.mjs"]
