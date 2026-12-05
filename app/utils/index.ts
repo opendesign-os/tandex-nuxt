@@ -1,4 +1,5 @@
 export * from './collections'
+export * from './conversations'
 export * from './identity'
 export * from './impersonate'
 export * from './logto'

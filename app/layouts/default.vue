@@ -1,13 +1,26 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { useQueryClient } from '@tanstack/vue-query'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Navigation, Palette, Rail, Topbar } from '~/components'
 import { Empty, EmptyDescription, EmptyHeader } from '~/components/ui/empty'
 import { SidebarProvider } from '~/components/ui/sidebar'
 import { useView } from '~/composables'
+import { home, permitted } from '~/utils'
+import { navigateTo, useRoute } from '#imports'
 
 const { t } = useI18n()
 const view = useView()
+const route = useRoute()
+const queryClient = useQueryClient()
+
+watch(
+  () => view.value.roles.join(' '),
+  () => {
+    void queryClient.resetQueries()
+    if (!permitted(route.path, view.value)) void navigateTo(home(view.value), { replace: true })
+  },
+)
 
 const palette = ref(false)
 const embedded = '$wujie' in window
@@ -22,7 +35,7 @@ const blank = computed(() => !view.value.personal && !view.value.organization)
       <Navigation v-if="!blank" @command="palette = true" />
       <div class="flex min-w-0 flex-1 flex-col">
         <Topbar v-if="!embedded" @search="palette = true" />
-        <main id="main" tabindex="-1" class="relative min-h-0 flex-1 overflow-y-auto bg-canvas outline-none">
+        <main id="main" tabindex="-1" class="relative min-h-0 flex-1 overflow-y-auto bg-canvas outline-none" data-scroll-restoration-id="main">
           <Empty v-if="blank" class="h-full">
             <EmptyHeader>
               <EmptyDescription>{{ t('error.unsupported') }}</EmptyDescription>

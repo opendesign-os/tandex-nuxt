@@ -33,6 +33,7 @@ export const ListsSearch = z.object({
 export const ConversationsSearch = z.object({
   member: z.uuid().or(z.literal('')).default('').catch(''),
   days: ListConversationsParams.shape.days.catch(listConversationsParamsDaysDefault),
+  session: text,
 })
 
 export const AuthorizeSearch = z.object({

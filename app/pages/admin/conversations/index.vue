@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { Conversation } from '~/models/api'
 import { CalendarDays, Eye, UserRound } from '@lucide/vue'
-import { Choice, columnHelper, DataTable, Page, Panel, Person, Picker } from '~/components'
+import { Choice, columnHelper, DataTable, Page, Panel, Person, Picker, Transcript } from '~/components'
 import { useCollection, useFormats, usePlaceholder, useSearch } from '~/composables'
 import { ListConversationsParams } from '~/models/api'
 import { getListConversationsQueryKey, getListConversationsUrl, listConversations, useListConversationMembers } from '~/queries/api'
+import { Alert, AlertDescription } from '~/components/ui/alert'
 import { Badge } from '~/components/ui/badge'
-import { navigateTo } from '#imports'
+import { useRouter } from '#imports'
 import { computed, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ConversationsSearch } from '~/models'
@@ -14,6 +15,7 @@ import { ConversationsSearch } from '~/models'
 definePageMeta({ title: 'shell.pages.admin.conversations' })
 
 const { search, navigate } = useSearch(ConversationsSearch)
+const router = useRouter()
 const update = (patch: Partial<typeof search.value>) => navigate({ search: (previous) => ({ ...previous, ...patch }), replace: true })
 
 const { t, d } = useI18n()
@@ -34,7 +36,20 @@ const list = useCollection({
   sort: [{ id: 'started_at', desc: true }],
 })
 const placeholder = usePlaceholder({ isPending: computed(() => list.pending), error: computed(() => list.error) }, () => t('conversations.empty'))
-const open = (conversation: Conversation) => navigateTo(`/admin/conversations/${encodeURIComponent(conversation.session)}`)
+const target = computed<string | undefined>((previous) => search.value.session || previous)
+
+let pushed = false
+
+function open(conversation: Conversation) {
+  pushed = true
+  navigate({ search: (previous) => ({ ...previous, session: conversation.session }) })
+}
+
+function close() {
+  if (pushed) router.back()
+  else update({ session: '' })
+  pushed = false
+}
 
 const column = columnHelper<Conversation>()
 const columns = [
@@ -53,7 +68,7 @@ const columns = [
       ]),
     enableSorting: false,
   }),
-  column.accessor((conversation) => conversation.projects, { id: 'project', header: () => t('term.project'), enableSorting: false, meta: { hidden: true, facet: (value: string) => value } }),
+  column.accessor((conversation) => conversation.projects, { id: 'project', header: () => t('label.project'), enableSorting: false, meta: { hidden: true, facet: (value: string) => value } }),
   column.accessor('started_at', { header: () => t('conversations.started'), cell: ({ getValue }) => d(new Date(getValue()), 'time'), meta: { muted: true } }),
   column.accessor('duration', { header: () => t('conversations.duration'), cell: ({ getValue }) => (getValue() ? formats.duration(getValue() * 1000) : '—'), meta: { align: 'end', muted: true, from: '3xl' } }),
   column.accessor('turns', { header: () => t('figure.turns.label'), cell: ({ getValue }) => formats.integer(getValue()), meta: { align: 'end' } }),
@@ -74,12 +89,10 @@ const columns = [
       <Choice :model-value="String(search.days)" :options="periods" :label="t('term.period')" :icon="CalendarDays" @update:model-value="(days) => update({ days: Number(days) as typeof search.days })" />
     </template>
 
-    <section class="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/4 px-5 py-3">
-      <Eye class="size-4 shrink-0 text-primary" aria-hidden="true" />
-      <p class="text-muted-foreground">
-        {{ t('conversations.audit') }}
-      </p>
-    </section>
+    <Alert variant="info">
+      <Eye />
+      <AlertDescription>{{ t('conversations.audit') }}</AlertDescription>
+    </Alert>
 
     <Panel :title="t('conversations.sessions')" flush>
       <DataTable :collection="list" name="conversations" :columns="columns" @open="open">
@@ -88,5 +101,7 @@ const columns = [
         </template>
       </DataTable>
     </Panel>
+
+    <Transcript v-if="target" :key="target" :session="target" :open="search.session !== ''" @update:open="(value) => value || close()" />
   </Page>
 </template>

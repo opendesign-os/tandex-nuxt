@@ -6,7 +6,7 @@ import { useTokenChanged } from './token'
 
 export function useView() {
   const { roles } = useRuntimeConfig().public
-  const view = ref<View>({ personal: true, organization: false })
+  const view = ref<View>({ personal: true, organization: false, roles: [] })
   useTokenChanged(() => (view.value = currentView(roles)))
   return view
 }

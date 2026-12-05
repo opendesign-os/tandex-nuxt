@@ -28,21 +28,24 @@
 ```
 tandem/
 ├── app/
-│   ├── pages/              页面，和 Tandem 网页的路由一一对应：me（工作台）、org（管理层）、admin（管理后台，对话分列表和详情）、
+│   ├── pages/              页面，和 Tandem 网页的路由一一对应：me（工作台）、org（管理层）、admin（管理后台，对话分列表和完整页面）、
 │   │                       authorize 和 device（插件绑定的两种形式）；
 │   │                       只给某个页面用的组件放在同级的 -components/（nuxt.config.ts 的 pages.pattern 排除，不生成路由）
-│   ├── layouts/            default.vue：外壳的布局
+│   ├── layouts/            default.vue：外壳的布局；映射出的 Tandem 角色变了时清空查询缓存、按新的视角重新判断当前页面
 │   ├── middleware/         view.global.ts：成员视角打开组织视角的页面时回到 /me
 │   ├── components/         共用组件：页面骨架、指标、图表、表格、筛选、确认框，以及报表、key、范围选择等；
+│   │                       对话的抽屉 Transcript（对话列表和最近会话共用）、每一轮 Exchange 和思考过程 Thinking；
 │   │                       shell/ 是区域栏、侧栏、顶栏、命令面板和菜单定义；account/ 是移植模板的账号菜单和切换租户；
 │   │                       ui/ 是 shadcn-vue 的组件
-│   ├── composables/        组合式函数：权限、集合、格式、名称、注册表、插件状态、search 参数，以及移植模板的
+│   ├── composables/        组合式函数：权限、集合、格式、名称、注册表、权限和角色等的显示名（useGlossary）、插件状态、search 参数、
+│   │                       对话的读取、搜索和标题（useTranscript，抽屉和完整页面共用），以及移植模板的
 │   │                       令牌变化、用户、租户、退出登录、Login As、外观，和按角色决定视角的 useView
 │   ├── common/             与框架无关的工具：权限判断、日期、单元路径、版本、文件下载
 │   ├── models/             search/ 是手写的 search 参数模型；api/ 由 Orval 生成
 │   ├── queries/            client、errors 是手写的 QueryClient 配置和错误工具；api/ 由 Orval 生成
 │   ├── utils/              移植模板的 logto、session、storage、identity、support、impersonate；tandem.ts 是生成的
-│   │                       请求统一经过的 fetch，另有导出 CSV 用的 file；view.ts 是视角规则；其余是集合、选项等辅助函数
+│   │                       请求统一经过的 fetch，另有导出 CSV 用的 file；view.ts 是视角规则；conversations.ts 是读取对话和
+│   │                       思考过程的查询选项（每次读取都记审计，取到后不再重新请求）；其余是集合、选项等辅助函数
 │   ├── plugins/            auth.client.ts 是模板的登录守卫；query.ts 是 TanStack Vue Query
 │   ├── assets/css/         Tailwind 入口和主题（Tandem 的 theme.css，另加深色）
 │   ├── app.vue、error.vue  根组件和错误页
@@ -53,7 +56,7 @@ tandem/
 │   ├── api/_version.get.ts 部署版本
 │   ├── database/           schema.ts 是表定义；migrations/ 由 drizzle-kit 生成，提交
 │   ├── plugins/            migrations.ts：启动时执行迁移
-│   └── utils/              identity.ts 校验平台令牌；tandem.ts 注册组织和成员、签发和轮换 API key；
+│   └── utils/              identity.ts 校验平台令牌；tandem.ts 注册组织和成员、按角色签发和轮换 API key；
 │                           drizzle.ts 导出 useDrizzle()、表和 migrated()（加 advisory lock 迁移，签发 key 前再确认一次）；
 │                           secret.ts 加密 key
 ├── shared/                 前端、服务端和 nuxt.config.ts 共用：roles.ts 是平台角色到 Tandem 角色的转换；dev-user.ts 是本机开发身份
@@ -76,7 +79,7 @@ tandem/
 
 - 单页应用：关闭 SSR（`ssr: false`），服务端只做代理、认人、签发 key 和迁移。
 - 显式导入：关闭了 Nuxt 对 `components/`、`composables/`、`utils/` 的自动导入（`components.dirs: []`、`imports.scan: false`），本应用的组件、组合式函数和工具一律显式导入；Nuxt 的组合式函数（`useRoute`、`navigateTo`、`useRuntimeConfig` 等）从 `#imports` 导入，`definePageMeta`、`defineNuxtPlugin` 这类宏直接用。别名：`~/` 是 `app/`，`~~/` 是仓库根目录（如 `~~/i18n`）。
-- 集中导出：`app/` 下每一级目录都有 `index.ts`，导出这一级的文件和子目录；目录外从目录导入，如 `~/components`、`~/composables`，不深入到目录里的文件。`app/components/ui` 按 shadcn-vue 的约定一个组件一个目录，从 `~/components/ui/<组件>` 导入。较重的对话框用 `defineAsyncComponent` 导出。
+- 集中导出：`app/` 下每一级目录都有 `index.ts`，导出这一级的文件和子目录；目录外从目录导入，如 `~/components`、`~/composables`，不深入到目录里的文件。`app/components/ui` 按 shadcn-vue 的约定一个组件一个目录，从 `~/components/ui/<组件>` 导入。较重的对话框和抽屉用 `defineAsyncComponent` 导出。
 - 页面：`app/pages/` 下的文件就是路由；只给某个页面用的组件放同级的 `-components/`，照常用 `index.ts` 集中导出；跨页面的放 `app/components/`。页面用 `definePageMeta({ title })` 声明标题，面包屑和浏览器标题从这里取，详情页用 `useCrumb` 补上最后一级；菜单定义在 `components/shell/menu.ts`，视角规则在 `utils/view.ts`，路由守卫和菜单用同一条规则。
 - search 参数：用 `app/models/search` 里手写的 zod 模型，字段写成 `.default(x).catch(x)`，能从契约的参数模型推出来时从它推；页面用 `useSearch(<模型>)` 读取和修改，默认值不写进地址栏。插件打开的 `/authorize` 例外：直接读原始的查询串，参数原样转给 Tandem。
 - 生成：`app/models/api`（zod 模型和同名类型）、`app/queries/api`（按 tag 分文件的请求函数和 TanStack Vue Query 的查询、变更、查询键）由 Orval 从 `contracts/tandem.json` 生成，配置在 `orval.config.ts`。请求都经过 `app/utils/tandem.ts`：失败时抛出带 `status` 和 `info`（错误响应体）的 Error，成功时直接返回数据。契约变了就把 Tandem 的 `apps/api/docs/openapi.json` 复制到 `contracts/tandem.json`，再运行 `pnpm generate`；生成的目录提交、不手改，也不放手写的文件。
@@ -98,6 +101,6 @@ tandem/
 - Vue 单文件组件用 `<script setup lang="ts">`；样式只写 Tailwind CSS 的类，不写 `<style>`，主题变量在 `app/assets/css/theme.css`。
 - 组件用 shadcn-vue（reka-ui），shadcn-vue 有的不自己写；查询、表格、虚拟滚动和表单用 TanStack，图标用 Lucide；图表用 Unovis，Unovis 没有的图形用 d3 的子模块扩展，不引用整个 `d3` 包。
 - 表格的排序、筛选和搜索都在服务端：筛选值是分面选中的值，表格默认的 filterFn 用注册过的 `arrHas`，不让 TanStack Table 在客户端自动选 filterFn。
-- 按需加载：页面按路由分包；图表、较重的对话框用异步组件，首屏以下的内容进入可视区域再渲染（`Panel` 的 `lazy`）。
+- 按需加载：页面按路由分包；图表、较重的对话框和抽屉用异步组件，首屏以下的内容进入可视区域再渲染（`Panel` 的 `lazy`，以最近的带 `data-scroll-restoration-id` 的滚动区域为准：主内容区或抽屉）。
 - 依赖写在 `package.json` 里，写具体版本，不写范围。
 - TypeScript 6.0.3、vue-tsc 3.3.14；类型检查运行 `pnpm typecheck`，前端和服务端一起检查。

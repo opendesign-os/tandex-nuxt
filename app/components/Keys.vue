@@ -2,7 +2,7 @@
 import type { Key } from '~/models/api'
 import { KeyRound } from '@lucide/vue'
 import { Badges, columnHelper, Confirm, DataTable } from '~/components'
-import { useCollection, usePlaceholder, useRegistry } from '~/composables'
+import { useCollection, useGlossary, usePlaceholder } from '~/composables'
 import {
   getListIamKeysQueryKey,
   getListIamKeysUrl,
@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<{ level: Exclude<Key['level'], 'system'>;
 const emit = defineEmits<{ revoke: [key: Key] }>()
 
 const { t, d } = useI18n()
-const { permission } = useRegistry()
+const { permission } = useGlossary()
 
 const params = () => ({ permission: props.permission })
 const sort = [{ id: 'created_at', desc: true }]

@@ -7,13 +7,15 @@ import { rolesOf } from './support'
 export interface View {
   personal: boolean
   organization: boolean
+  roles: string[]
 }
 
-const areas: Record<string, keyof View> = { me: 'personal', org: 'organization', admin: 'organization' }
+const areas: Record<string, 'personal' | 'organization'> = { me: 'personal', org: 'organization', admin: 'organization' }
 
 export function currentView(mapping: Readonly<Record<string, readonly string[]>>): View {
   const kind = inSupportSession() ? readStoredSession()?.kind : undefined
-  return { personal: !kind || kind === 'user', organization: grants({ roles: rolesOf(decode(getCurrentToken())), mapping, kind }).length > 0 }
+  const roles = grants({ roles: rolesOf(decode(getCurrentToken())), mapping, kind }).sort()
+  return { personal: !kind || kind === 'user', organization: roles.length > 0, roles }
 }
 
 export const permitted = (path: string, view: View) => {

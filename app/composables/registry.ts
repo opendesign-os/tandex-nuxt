@@ -1,14 +1,17 @@
-import { useGetMe, useGetRegistry } from '~/queries/api'
+import { useAccess } from '~/composables'
+import { useGetMe, useGetRegistry, useListRoles } from '~/queries/api'
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useGlossary } from './glossary'
 
 export function useRegistry() {
-  const { t, te } = useI18n()
+  const glossary = useGlossary()
+  const allows = useAccess()
   const { data: me } = useGetMe()
 
   const { data: registry } = useGetRegistry({ query: { enabled: computed(() => !!me.value), staleTime: Number.POSITIVE_INFINITY } })
+  const { data: list } = useListRoles({ limit: 200 }, { query: { enabled: computed(() => allows({ permission: 'iam.roles.read' })) } })
 
-  const permission = (name: string) => (te(`permission.${name}`) ? t(`permission.${name}`) : name)
+  const roles = computed(() => list.value?.items)
 
-  return { registry, permission }
+  return { registry, roles, ...glossary }
 }

@@ -15,8 +15,8 @@ export const keys = pgTable(
     revokedAt: timestamp({ withTimezone: true }),
   },
   (table) => [
-    check('keys_subject', sql`(${table.userId} is null) <> (${table.roles} is null)`),
+    check('keys_subject', sql`${table.userId} is not null or ${table.roles} is not null`),
     uniqueIndex('keys_user_active').on(table.tenantId, table.userId).where(sql`${table.revokedAt} is null and ${table.userId} is not null`),
-    uniqueIndex('keys_roles_active').on(table.tenantId, table.roles).where(sql`${table.revokedAt} is null and ${table.roles} is not null`),
+    uniqueIndex('keys_roles_active').on(table.tenantId, table.roles).where(sql`${table.revokedAt} is null and ${table.userId} is null`),
   ],
 )

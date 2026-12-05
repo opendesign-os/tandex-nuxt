@@ -1336,6 +1336,7 @@ export type CallbackOutput = zod.output<typeof Callback>;
 export const Config = zod.object({
   "capture_images": zod.boolean().describe('Whether images are uploaded'),
   "content_upload": zod.boolean().describe('Whether conversations are uploaded; when false, /lf/* drops them'),
+  "exclusions": zod.array(zod.record(zod.string(), zod.string())).describe('Upload exclusions that apply to the member, as label key to pattern: sessions whose labels match every key of one are not uploaded; an empty one excludes everything; * matches any characters, case is ignored'),
   "max_chars": zod.int().describe('Truncation length of each conversation field; 0 means fields are not truncated'),
   "min_plugin_version": zod.string().describe('Lowest plugin version; older plugins keep working and the website asks the member to upgrade')
 })

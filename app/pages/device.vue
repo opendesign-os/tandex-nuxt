@@ -20,7 +20,7 @@ const { data: me } = useGetMe()
 const typed = ref(search.value.user_code)
 
 const request = useGetDevice(() => ({ user_code: search.value.user_code }), {
-  query: { enabled: computed(() => search.value.user_code !== ''), staleTime: Number.POSITIVE_INFINITY },
+  query: { enabled: computed(() => search.value.user_code !== ''), staleTime: Number.POSITIVE_INFINITY, retry: false },
 })
 
 const decision = useDecideDevice({ mutation: { meta: { quiet: true, invalidate: false } } })

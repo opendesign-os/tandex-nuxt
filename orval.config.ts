@@ -4,7 +4,7 @@ export default defineConfig({
   tandem: {
     input: {
       target: 'contracts/tandem.json',
-      filters: { mode: 'exclude', tags: ['applications', 'plugin', 'auth', 'organizations', 'platform', 'prices'], operationIds: ['health'] },
+      filters: { mode: 'exclude', tags: ['applications', 'plugin', 'auth', 'organizations', 'platform', 'prices', 'exclusions'], operationIds: ['health'] },
     },
     output: {
       mode: 'tags',

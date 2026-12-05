@@ -8,6 +8,13 @@
       "when": 1796362272585,
       "tag": "0000_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796393137937,
+      "tag": "0001_roles",
+      "breakpoints": true
     }
   ]
 }

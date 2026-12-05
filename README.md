@@ -37,7 +37,7 @@ MSPbots 平台上的 Tandem 入口：和平台其他应用一样部署在平台�
 | `BASE_URL` | 构建时 | 挂载路径，平台上是 `/apps/tandem/`；本机不设，为 `/` |
 | `PORT` | 运行时 | 监听端口，镜像里是 39400 |
 
-平台角色到 Tandem 角色的映射在 `nuxt.config.ts` 的 `runtimeConfig.public.roles`，默认 `{"admin": ["admin", "reviewer"]}`，部署时可以用 `NUXT_PUBLIC_ROLES`（JSON）覆盖。服务端注册成员时把令牌里的平台角色按它转换成 Tandem 角色（并集去重，没有映射时传空数组），前端按转换结果是否为空决定组织视角或成员视角，两边经 `shared/roles.ts` 读同一份。
+平台角色到 Tandem 角色的映射在 `nuxt.config.ts` 的 `runtimeConfig.public.roles`，默认 `{"admin": ["admin", "reviewer"]}`，部署时可以用 `NUXT_PUBLIC_ROLES`（JSON）覆盖。服务端注册成员时把令牌里的平台角色按它转换成 Tandem 角色（并集去重，没有映射时传空数组），前端按转换结果是否为空决定组织视角或成员视角，两边经 `shared/roles.ts` 读同一份。所以默认只有平台组织角色 `admin` 的成员能看所有人的数据，`user`、只有全局角色或没有角色的成员只看自己的。成员的 key 和签发时注册的角色绑在一起：平台里改了角色，平台令牌续期后的第一次请求就重新注册成员、换一把 key 并吊销旧的，页面随之换菜单、重新取数据，见[对接方案](docs/对接方案.md#缓存和同步时机)。
 
 ## 运行
 
@@ -70,7 +70,7 @@ TANDEM_KEY=<本机 Tandem 的系统级 key>
 - 没有开发身份时和模板一样保持未登录：不跳 Logto，菜单是成员视角，账号菜单显示“用户”，请求得到 401，页面显示“还没有登录或登录已过期”。
 - 没有设 `TANDEM_URL` 时，`/tandem/**` 返回 503 `unavailable`，菜单照常显示，页面显示出错的状态。设好 `TANDEM_URL`、`TANDEM_KEY` 后，开发身份 `develop@mspbots.ai` 会注册进本机的 Tandem。
 - 数据库停过或换成了空库，dev 服务不用重启：下一次签发 key 前会自动迁移。
-- 插件连本机：安装插件时配 `TANDEM_URL=<本机 Tandem 的地址>`、`TANDEM_LOGIN_URL=http://localhost:39400`，`/tandem-login` 就打开本应用的 `/authorize` 或 `/device`。
+- 插件连本机：安装插件时配 `TANDEM_URL=<本机 Tandem 的地址>`、`TANDEM_LOGIN_URL=http://localhost:39400`，会话开始时没有有效令牌，插件就自动打开本应用的 `/authorize`；`/tandem-login` 打开 `/authorize` 或 `/device`。
 
 ## 和模板的对照
 

@@ -2,9 +2,9 @@
 import type { Series, Tone } from '~/components'
 import type { Token } from '~/models/api'
 import type { Component } from 'vue'
-import { ChartColumn, ChevronDown, Ellipsis, Image, MessageSquareText, Plug, Plus, TextCursorInput, Trash2 } from '@lucide/vue'
+import { ChartColumn, ChevronDown, Ellipsis, Image, MessageSquareText, Plug, Plus, ShieldOff, TextCursorInput, Trash2 } from '@lucide/vue'
 import { Ago, Chart, columnHelper, Confirm, DataTable, Page, palette, Panel, Strip, tones, TokenState } from '~/components'
-import { useFormats, usePlaceholder, useDays, useFigures, usePlugin } from '~/composables'
+import { useFormats, usePlaceholder, useDays, useFigures, useGlossary, usePlugin } from '~/composables'
 import { midnight } from '~/common'
 import { status } from '~/queries'
 import { useCreateMyDeletionRequest, useGetMyDeletionRequest, useGetMyReport, useRevokeMyToken } from '~/queries/api'
@@ -21,8 +21,9 @@ import { Binding } from './-components'
 
 definePageMeta({ title: 'shell.pages.me.plugin' })
 
-const { t, n, d } = useI18n()
+const { t, d } = useI18n()
 const formats = useFormats()
+const { describe } = useGlossary()
 
 const { tokens, isPending, error, config, token, state, old } = usePlugin()
 const { data: report } = useGetMyReport({ range: 'week' })
@@ -67,16 +68,25 @@ const stats = computed(() => {
   ]
 })
 
-const uploads = computed<Array<{ key: 'stats' | 'content' | 'images' | 'chars'; icon: Component; value: string; tone: Tone }>>(() => {
+const exclusions = computed(() => (config.value?.exclusions ?? []).map((selector) => describe(selector) || t('plugin.everything')))
+
+const uploads = computed<Array<{ key: 'stats' | 'content' | 'images' | 'chars' | 'exclusions'; icon: Component; value: string; tone: Tone }>>(() => {
   const value = config.value
   if (!value) return []
-  const images = value.content_upload && value.capture_images
+  const excluded = value.exclusions.some((selector) => !Object.keys(selector).length)
+  const content = value.content_upload && !excluded
+  const images = content && value.capture_images
   return [
-    { key: 'stats', icon: ChartColumn, value: t('plugin.always'), tone: 'blue' },
-    { key: 'content', icon: MessageSquareText, value: t(value.content_upload ? 'ui.on' : 'ui.off'), tone: value.content_upload ? 'green' : 'gray' },
+    { key: 'stats', icon: ChartColumn, value: t(excluded ? 'ui.off' : 'plugin.always'), tone: excluded ? 'gray' : 'blue' },
+    { key: 'content', icon: MessageSquareText, value: t(content ? 'ui.on' : 'ui.off'), tone: content ? 'green' : 'gray' },
     { key: 'images', icon: Image, value: t(images ? 'ui.on' : 'ui.off'), tone: images ? 'green' : 'gray' },
-    { key: 'chars', icon: TextCursorInput, value: formats.integer(value.max_chars), tone: 'gray' },
+    { key: 'chars', icon: TextCursorInput, value: value.max_chars ? formats.integer(value.max_chars) : t('plugin.unlimited'), tone: 'gray' },
+    ...(exclusions.value.length ? [{ key: 'exclusions' as const, icon: ShieldOff, value: formats.integer(exclusions.value.length), tone: 'orange' as const }] : []),
   ]
+})
+const limit = computed(() => {
+  const chars = config.value?.max_chars
+  return chars ? t('plugin.limit', { n: formats.integer(chars) }) : t('plugin.whole')
 })
 
 const absent = computed(() => status(missing.value) === 404)
@@ -208,6 +218,11 @@ const columns = column.columns([
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="font-medium">{{ t(`plugin.items.${item.key}.label`) }}</span>
               <span class="text-xs text-muted-foreground">{{ t(`plugin.items.${item.key}.detail`) }}</span>
+              <ul v-if="item.key === 'exclusions'" class="mt-1 grid gap-0.5 text-xs">
+                <li v-for="(exclusion, index) in exclusions" :key="index" class="wrap-break-word">
+                  {{ exclusion }}
+                </li>
+              </ul>
             </span>
             <Badge :variant="item.tone" class="tabular-nums">
               {{ item.value }}
@@ -229,7 +244,7 @@ const columns = column.columns([
             </p>
             <p>
               <span class="font-medium text-foreground">{{ t('plugin.items.content.label') }}</span>
-              {{ t(config.capture_images ? 'plugin.conversations' : 'plugin.text', { n: n(config.max_chars, 'integer') }) }}
+              {{ t(config.capture_images ? 'plugin.conversations' : 'plugin.text', { limit }) }}
             </p>
             <p>{{ t('plugin.rights') }}</p>
           </CollapsibleContent>
