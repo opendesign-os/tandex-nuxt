@@ -1,3 +1,3 @@
 import { datetimeFormats, numberFormats } from './formats'
 
-export default defineI18nConfig(() => ({ numberFormats, datetimeFormats }))
+export default defineI18nConfig(() => ({ fallbackLocale: 'en-US', numberFormats, datetimeFormats }))

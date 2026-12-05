@@ -87,10 +87,12 @@ tandem/
 
 ## 国际化
 
-界面文字用 vue-i18n 的组合式 API（经 @nuxtjs/i18n），有简体中文和英文：
+界面文字用 vue-i18n 的组合式 API（经 @nuxtjs/i18n），有英文和简体中文，默认英文：
 
 - 语言包在 `i18n/locales/`：`zh-CN.ts` 是类型来源（导出 `Messages`），`en-US.ts` 标注为同一类型，两边的键对不上时 `pnpm typecheck` 会报错。数字和日期的格式在 `i18n/formats.ts`。
-- 语言包按需加载：只加载当前语言，切换时再加载另一种；当前语言记在 cookie `language`。语言菜单的名称写在 `nuxt.config.ts` 的 `i18n.locales`，用这种语言自己的名称（“简体中文”、“English”），不翻译。
+- 默认语言是 `en-US`（`nuxt.config.ts` 的 `i18n.defaultLocale`），缺键时也回退到 `en-US`（`i18n/i18n.config.ts` 的 `fallbackLocale`）；不按浏览器语言或 cookie 选语言（`detectBrowserLanguage: false`），所以每个人看到的都是英文。
+- 中文语言包保留，但界面上暂时没有语言菜单。切换语言的 `useLanguage` 还在，切换后不保存，刷新后回到英文。
+- 语言包按需加载：只加载当前语言，切换时再加载另一种。语言的名称写在 `nuxt.config.ts` 的 `i18n.locales`，用这种语言自己的名称（“简体中文”、“English”），不翻译。
 - 界面文字都用 `t()` 取，不写死在模板和代码里；加文案时两个语言包同时加同一个键。从模板移植的英文提示也放进语言包。
 - 键按作用域分：`ui` 放多个页面共用的词，`shell` 放外壳，每种枚举一个作用域（如 `status`、`role`），其余每个页面一个作用域。
 - 数据里只放枚举值和中性的时间，显示时再翻译和格式化；计数用 vue-i18n 的复数写法；要把组件嵌进句子时用 `I18nT`，带 `scope="global"`（本应用只有全局作用域）。

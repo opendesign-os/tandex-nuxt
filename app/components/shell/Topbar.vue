@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, Languages, PanelLeftOpen, Search, Sparkles } from '@lucide/vue'
+import { Building2, PanelLeftOpen, Search, Sparkles } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '~/components/ui/breadcrumb'
 import { Button } from '~/components/ui/button'
@@ -8,21 +8,18 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { Kbd } from '~/components/ui/kbd'
 import { useSidebar } from '~/components/ui/sidebar'
-import { useLanguage, useTenant } from '~/composables'
+import { useTenant } from '~/composables'
 import { AccountMenu } from '../account'
 import { target, useActions, useArea, useTrail } from './menu'
 
 const emit = defineEmits<{ search: [] }>()
 
 const { t } = useI18n()
-const { language, languages } = useLanguage()
 const { open, setOpen } = useSidebar()
 const area = useArea()
 const actions = useActions()
@@ -74,24 +71,6 @@ const tenant = useTenant()
         <Building2 class="size-4 shrink-0" />
         <span class="truncate">{{ tenant }}</span>
       </span>
-      <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon-sm" :aria-label="t('shell.language')">
-            <Languages />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-40">
-          <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">
-            {{ t('shell.language') }}
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuRadioGroup v-model="language">
-            <DropdownMenuRadioItem v-for="item in languages" :key="item.value" :value="item.value">
-              {{ item.label }}
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
       <AccountMenu />
       <DropdownMenu v-if="actions.length">
         <DropdownMenuTrigger as-child>

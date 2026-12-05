@@ -28,12 +28,12 @@ export default defineNuxtConfig({
   },
   i18n: {
     strategy: 'no_prefix',
-    defaultLocale: 'zh-CN',
+    defaultLocale: 'en-US',
     locales: [
       { code: 'zh-CN', language: 'zh-CN', name: '简体中文', file: 'zh-CN.ts' },
       { code: 'en-US', language: 'en-US', name: 'English', file: 'en-US.ts' },
     ],
-    detectBrowserLanguage: { useCookie: true, cookieKey: 'language', fallbackLocale: 'zh-CN' },
+    detectBrowserLanguage: false,
     experimental: { typedOptionsAndMessages: 'default' },
   },
 })
