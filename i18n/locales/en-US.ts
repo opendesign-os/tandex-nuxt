@@ -82,7 +82,6 @@ export default {
     peak: 'Busiest: {time}',
     office: 'Working hours (Mon–Fri 9:00–18:00): {rate}',
     comma: ', ',
-    and: 'and',
   },
   term: {
     range: 'Time range',
@@ -203,7 +202,7 @@ export default {
       silences: { read: 'View silent plugins' },
     },
   },
-  label: { repository: 'Repository', folder: 'Folder', project: 'Project', email: 'Email' },
+  label: { project: 'Project' },
   error: {
     invalid_request: 'Something in the request isn’t right; check it and try again',
     unauthenticated: 'You’re not signed in or your session expired; sign in again',
@@ -374,9 +373,7 @@ export default {
       content: { label: 'Conversation content', detail: 'Prompts, answers, thinking and tool calls; only conversation reviewers can read them' },
       images: { label: 'Images', detail: 'Images in conversations; when off, only text markers are kept' },
       chars: { label: 'Characters per field', detail: 'Fields are uploaded in full unless the organization sets a length; anything beyond it isn’t uploaded' },
-      exclusions: { label: 'Upload exclusions', detail: 'Exclusions the system administrator set; sessions they apply to aren’t uploaded' },
     },
-    everything: 'All sessions',
     details: 'Read the full notice',
     notice: 'The company installed tandem-plugin for you through its Claude organization; your Claude Code usage is reported to the company’s Tandem system, and once you link the plugin on a computer, the sessions of the last 30 days on that computer are reported too:',
     statistics: 'Sessions, turns, tokens, the skills and connectors used, and repository and folder names. Used for your own report and the management reports; managers only see the numbers, never the conversations.',

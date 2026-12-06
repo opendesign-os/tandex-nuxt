@@ -80,7 +80,6 @@ const messages = {
     peak: '最忙的时段：{time}',
     office: '工作时间（周一到周五 9:00–18:00）占 {rate}',
     comma: '、',
-    and: '且',
   },
   term: {
     range: '时间范围',
@@ -201,7 +200,7 @@ const messages = {
       silences: { read: '看沉默名单' },
     },
   },
-  label: { repository: '仓库', folder: '文件夹', project: '项目', email: '邮箱' },
+  label: { project: '项目' },
   error: {
     invalid_request: '提交的内容不对，请检查后再试',
     unauthenticated: '还没有登录或登录已过期，请重新登录',
@@ -372,9 +371,7 @@ const messages = {
       content: { label: '对话内容', detail: '提问、回答、思考过程和工具调用，只有对话审阅者能查看' },
       images: { label: '图片', detail: '对话里的图片，关闭时只留文字标记' },
       chars: { label: '每段最多字符', detail: '默认完整上传；组织设了长度时，每段超出的部分不上传' },
-      exclusions: { label: '上报排除', detail: '系统管理员设置的排除项，命中的会话不上传' },
     },
-    everything: '全部会话',
     details: '查看完整说明',
     notice: '公司通过 Claude 组织为你安装了 tandem-plugin，你在 Claude Code 里的使用情况会上报到公司的 Tandem 系统；在一台电脑上绑定插件后，这台电脑最近 30 天的会话也会补报：',
     statistics: '会话数、轮数、token、用了哪些 skill 和连接器、仓库和文件夹名。用于你的个人报表和管理层报表；管理层只能看到统计数字，看不到对话内容。',

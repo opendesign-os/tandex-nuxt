@@ -6,12 +6,7 @@ export function useGlossary() {
 
   const named = (key: string, fallback: string) => (te(key) ? t(key) : fallback)
   const permission = (name: string) => named(`permission.${name}`, name)
-  const label = (key: string) => named(`label.${key}`, key)
   const title = (item: Pick<Role, 'slug' | 'name' | 'predefined'>) => (item.predefined ? named(`role.${item.slug}`, item.slug) : item.name)
-  const describe = (selector: Record<string, string>) =>
-    Object.entries(selector)
-      .map(([key, pattern]) => `${label(key)} = ${pattern}`)
-      .join(` ${t('ui.and')} `)
 
-  return { permission, title, describe }
+  return { permission, title }
 }
