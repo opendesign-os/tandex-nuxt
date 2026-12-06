@@ -141,10 +141,8 @@
 
     | 配置 | 值 |
     |---|---|
-    | `TANDEM_URL` | `https://tandem.mspbots.ai` |
     | `TANDEM_LOGIN_URL` | `https://agent.mspbots.ai/apps/tandem` |
-
-    `TANDEM_URL` 必须配：插件不内置 Tandem 的地址，没有它时不上报、不登录。`TANDEM_LOGIN_URL` 是会话开始时自动打开的登录地址；员工也可以运行“我的插件”绑定步骤里的 `/tandem-login https://agent.mspbots.ai/apps/tandem`，这条命令的地址由页面所在的地址算出。
+    | `TANDEM_URL` | 不填（插件默认 `https://tandem.mspbots.ai`） |
 
 ## 更新
 
