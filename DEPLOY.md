@@ -98,7 +98,7 @@
 
 14. 应用 → Advanced → Cluster Settings → Swarm Settings → Health Check：不填，镜像自带。填过的点 Clear → Save Health Check，下次 Deploy 生效。
 
-15. 镜像分发（多节点集群才需要）：照 Tandem 第 15 步。
+15. 镜像分发（生产集群有多个节点，必须做）：照 Tandem 第 15 步。漏了这一步时，任务调度到没有镜像的节点上，Deploy 报 `pull access denied`。
 
 16. 应用 → General → Deploy。
 
@@ -141,8 +141,10 @@
 
     | 配置 | 值 |
     |---|---|
+    | `TANDEM_URL` | `https://tandem.mspbots.ai` |
     | `TANDEM_LOGIN_URL` | `https://agent.mspbots.ai/apps/tandem` |
-    | `TANDEM_URL` | 不填（插件默认 `https://tandem.mspbots.ai`） |
+
+    `TANDEM_URL` 必须配：插件不内置 Tandem 的地址，没有它时不上报、不登录。`TANDEM_LOGIN_URL` 是会话开始时自动打开的登录地址；员工也可以运行“我的插件”绑定步骤里的 `/tandem-login https://agent.mspbots.ai/apps/tandem`，这条命令的地址由页面所在的地址算出。
 
 ## 更新
 

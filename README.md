@@ -70,7 +70,7 @@ TANDEM_KEY=<本机 Tandem 的系统级 key>
 - 没有开发身份时和模板一样保持未登录：不跳 Logto，菜单是成员视角，账号菜单显示“用户”，请求得到 401，页面显示“还没有登录或登录已过期”。
 - 没有设 `TANDEM_URL` 时，`/tandem/**` 返回 503 `unavailable`，菜单照常显示，页面显示出错的状态。设好 `TANDEM_URL`、`TANDEM_KEY` 后，开发身份 `develop@mspbots.ai` 会注册进本机的 Tandem。
 - 数据库停过或换成了空库，dev 服务不用重启：下一次签发 key 前会自动迁移。
-- 插件连本机：安装插件时配 `TANDEM_URL=<本机 Tandem 的地址>`、`TANDEM_LOGIN_URL=http://localhost:39400`，会话开始时没有有效令牌，插件就自动打开本应用的 `/authorize`；`/tandem-login` 打开 `/authorize` 或 `/device`。
+- 插件连本机：安装插件时配 `TANDEM_URL=<本机 Tandem 的地址>`、`TANDEM_LOGIN_URL=http://localhost:39400`，会话开始时没有有效令牌，插件就自动打开本应用的 `/authorize`；`/tandem-login` 打开 `/authorize` 或 `/device`；没配 `TANDEM_LOGIN_URL` 时运行“我的插件”里给出的 `/tandem-login http://localhost:39400`。
 
 ## 和模板的对照
 
